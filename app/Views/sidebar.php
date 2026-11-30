@@ -81,6 +81,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a href="<?= base_url('funerario-panel/panteon') ?>" class="nav-link">
+                        <i class="fa fa-th nav-icon"></i>
+                        <span class="nav-text">Panteón en vivo</span>
+                        <div class="nav-indicator"></div>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="<?= base_url('tramites') ?>" class="nav-link">
                         <i class="fa fa-route nav-icon"></i>
                         <span class="nav-text">Trámites</span>

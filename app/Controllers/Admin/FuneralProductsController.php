@@ -35,7 +35,7 @@ class FuneralProductsController extends BaseController
             'base_price'          => $this->request->getPost('base_price') ?: 0,
             'description'         => $this->request->getPost('description'),
             'status'              => $this->request->getPost('status') ?: 'Disponible',
-        ], true);
+        ] + $this->ruleFields(), true);
 
         $this->savePlans((int) $id);
         $this->guardarImagen((int) $id, null);
@@ -72,7 +72,7 @@ class FuneralProductsController extends BaseController
             'base_price'          => $this->request->getPost('base_price') ?: 0,
             'description'         => $this->request->getPost('description'),
             'status'              => $this->request->getPost('status') ?: 'Disponible',
-        ]);
+        ] + $this->ruleFields());
 
         $this->savePlans($id);
         $this->guardarImagen($id, $actual['image_path'] ?? null);
@@ -110,6 +110,24 @@ class FuneralProductsController extends BaseController
         if ($ruta && str_starts_with($ruta, 'uploads/funeral_products/') && ! str_contains($ruta, '..') && is_file(FCPATH . $ruta)) {
             @unlink(FCPATH . $ruta);
         }
+    }
+
+    /** Descuento de contado y reglas de uso del plan (vacío = por definir). */
+    private function ruleFields(): array
+    {
+        $pct = static function ($v): ?float {
+            $v = trim((string) $v);
+
+            return $v === '' ? null : max(0.0, min(100.0, (float) $v));
+        };
+        $days = trim((string) $this->request->getPost('penalty_free_days'));
+
+        return [
+            'cash_discount_pct'     => $pct($this->request->getPost('cash_discount_pct')),
+            'penalty_free_days'     => $days === '' ? 11 : max(0, (int) $days),
+            'early_use_penalty_pct' => $pct($this->request->getPost('early_use_penalty_pct')),
+            'rules'                 => trim((string) $this->request->getPost('rules')) ?: null,
+        ];
     }
 
     public function delete(int $id)

@@ -70,6 +70,38 @@
     </div>
 
     <div class="card mb-4">
+        <div class="card-header"><strong>Contado y reglas del plan</strong></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Descuento de contado (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="cash_discount_pct" class="form-control" value="<?= esc(old('cash_discount_pct', $product['cash_discount_pct'] ?? '')) ?>" placeholder="Ej. 10">
+                    <small class="text-muted">Precio de contado = precio base − este %. Vacío = sin descuento.</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Días sin penalización</label>
+                    <input type="number" min="0" name="penalty_free_days" class="form-control" value="<?= esc(old('penalty_free_days', $product['penalty_free_days'] ?? 11)) ?>">
+                    <small class="text-muted">Si el paquete se usa después de estos días desde la compra, no hay penalización.</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Penalización por uso anticipado (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="early_use_penalty_pct" class="form-control" value="<?= esc(old('early_use_penalty_pct', $product['early_use_penalty_pct'] ?? '')) ?>" placeholder="Por definir">
+                    <?php if ($product && ($product['early_use_penalty_pct'] ?? null) === null): ?>
+                        <small class="text-warning"><i class="fa fa-exclamation-triangle"></i> Falta definir el monto; la cotización dice "aplica penalización" sin cifra.</small>
+                    <?php else: ?>
+                        <small class="text-muted">Sobre el precio del paquete. Vacío = por definir.</small>
+                    <?php endif; ?>
+                </div>
+                <div class="col-md-12 mb-1">
+                    <label class="form-label">Otras reglas (una por línea)</label>
+                    <textarea name="rules" class="form-control" rows="3" placeholder="Ej. El plan es transferible a un familiar directo."><?= esc(old('rules', $product['rules'] ?? '')) ?></textarea>
+                    <small class="text-muted">Se imprimen en la cotización debajo de la regla de penalización.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <strong>Planes de financiamiento</strong>
             <button type="button" class="btn btn-sm btn-outline-primary" id="addPlanBtn"><i class="fa fa-plus"></i> Agregar plan</button>

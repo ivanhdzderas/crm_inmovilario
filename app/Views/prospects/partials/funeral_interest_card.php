@@ -65,6 +65,17 @@ $canEdit = ! in_array($interest['status'], ['Apartado', 'Vendido', 'Cancelado'],
                         </ul>
                     </div>
                 <?php endif; ?>
+                <?php if (! empty($interest['apartado_date']) && in_array($interest['status'], ['Apartado', 'Vendido'], true)):
+                    $w = \App\Libraries\FuneralQuote::penaltyWindow((string) $interest['apartado_date'], (int) ($interest['penalty_free_days'] ?? 11)); ?>
+                    <div class="mt-1">
+                        <small class="<?= $w['in_penalty'] ? 'text-warning' : 'text-muted' ?>">
+                            <i class="fa fa-<?= $w['in_penalty'] ? 'hourglass-half' : 'shield-alt' ?>"></i>
+                            <?= $w['in_penalty']
+                                ? 'En periodo de penalización: faltan ' . $w['days_left'] . ' día(s); sin penalización desde el ' . date('d/m/Y', strtotime($w['free_from'])) . '.'
+                                : 'Sin penalización desde el ' . date('d/m/Y', strtotime($w['free_from'])) . '.' ?>
+                        </small>
+                    </div>
+                <?php endif; ?>
                 <?php if (! empty($interest['apartado_amount'])): ?>
                     <div class="mt-1">
                         <small class="text-success">
@@ -80,6 +91,10 @@ $canEdit = ! in_array($interest['status'], ['Apartado', 'Vendido', 'Cancelado'],
                 <?php endif; ?>
             </div>
             <div class="ms-2 text-nowrap">
+                <a class="btn btn-sm btn-outline-info" target="_blank" title="Cotización e imagen para WhatsApp"
+                   href="<?= base_url('funerario-panel/cotizacion/' . (int) $interest['funeral_product_id'] . '?interes=' . (int) $interest['id']) ?>">
+                    <i class="fa fa-file-invoice-dollar"></i>
+                </a>
                 <?php if ($canEdit): ?>
                     <button type="button" class="btn btn-sm btn-outline-danger btn-remove-funeral-interest" data-interest-id="<?= (int) $interest['id'] ?>" title="Quitar paquete">
                         <i class="fa fa-times"></i>

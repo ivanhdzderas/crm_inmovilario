@@ -393,4 +393,12 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('tramites/(:num)', 'TramitesController::detalle/$1');
     $routes->post('tramites/(:num)/etapa', 'TramitesController::etapa/$1');
     $routes->get('reportes/prospecto/(:num)', 'ReportesController::prospecto/$1');
+
+    // Funerario: cotización (imagen + calendario de cobranza) y panteón en vivo
+    $routes->get('funerario-panel/cotizacion/(:num)', 'FuneralTools::cotizacion/$1');
+    $routes->get('funerario-panel/panteon', 'FuneralTools::panteon');
+    $routes->get('funerario-panel/panteon/datos/(:num)', 'FuneralTools::panteonData/$1');
+    $routes->post('funerario-panel/espacio/(:num)', 'FuneralTools::espacioGuardar/$1');
+    $routes->post('funerario-panel/espacio/(:num)/borrar', 'FuneralTools::espacioBorrar/$1');
+    $routes->post('funerario-panel/espacios/generar', 'FuneralTools::espaciosGenerar');
 });

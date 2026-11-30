@@ -36,6 +36,7 @@ class ClientFuneralInterestModel extends Model
                 funeral_products.clave,
                 funeral_products.name as product_name,
                 funeral_products.base_price,
+                funeral_products.penalty_free_days,
                 funeral_products.slug as product_slug,
                 funeral_locations.name as location_name,
                 funeral_locations.slug as location_slug,

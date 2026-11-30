@@ -23,7 +23,10 @@
                     <td><?= esc($p['type_name'] ?? '—') ?></td>
                     <td><?= formato_precio_funerario($p['base_price']) ?></td>
                     <td><?= esc($p['status']) ?></td>
-                    <td><a href="<?= base_url('admin/funeral-products/edit/' . $p['id']) ?>" class="btn btn-sm btn-warning">Editar</a></td>
+                    <td class="text-nowrap">
+                        <a href="<?= base_url('funerario-panel/cotizacion/' . $p['id']) ?>" class="btn btn-sm btn-info" target="_blank"><i class="fa fa-file-invoice-dollar"></i> Cotizar</a>
+                        <a href="<?= base_url('admin/funeral-products/edit/' . $p['id']) ?>" class="btn btn-sm btn-warning">Editar</a>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
