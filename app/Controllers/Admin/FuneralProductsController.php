@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\FuneralQuote;
 use App\Models\FuneralFinancingPlanModel;
 use App\Models\FuneralHomeModel;
 use App\Models\FuneralLocationModel;
@@ -50,7 +51,7 @@ class FuneralProductsController extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $plans = (new FuneralFinancingPlanModel())->getByProduct($id);
+        $plans = (new FuneralFinancingPlanModel())->getByProduct($id, true);
 
         return $this->form($product, $plans);
     }
@@ -120,10 +121,13 @@ class FuneralProductsController extends BaseController
 
             return $v === '' ? null : max(0.0, min(100.0, (float) $v));
         };
-        $days = trim((string) $this->request->getPost('penalty_free_days'));
+        $days  = trim((string) $this->request->getPost('penalty_free_days'));
+        $bonus = (int) $this->request->getPost('interest_bonus_months');
 
         return [
             'cash_discount_pct'     => $pct($this->request->getPost('cash_discount_pct')),
+            'monthly_rate_pct'      => $pct($this->request->getPost('monthly_rate_pct')),
+            'interest_bonus_months' => $bonus > 0 ? $bonus : null,
             'penalty_free_days'     => $days === '' ? 11 : max(0, (int) $days),
             'early_use_penalty_pct' => $pct($this->request->getPost('early_use_penalty_pct')),
             'rules'                 => trim((string) $this->request->getPost('rules')) ?: null,
@@ -158,27 +162,43 @@ class FuneralProductsController extends BaseController
         ]);
     }
 
+    /**
+     * Con tasa mensual la mensualidad la calcula el sistema (igual que la lista oficial);
+     * sin tasa se respeta la que se capturó a mano. Un plan sin nombre toma "N meses".
+     */
     private function savePlans(int $productId): void
     {
-        $names = $this->request->getPost('plan_name') ?? [];
-        $enganches = $this->request->getPost('plan_enganche') ?? [];
+        $product = (new FuneralProductModel())->find($productId);
+        $rate    = $product['monthly_rate_pct'] ?? null;
+
+        $ids           = $this->request->getPost('plan_id') ?? [];
+        $names         = $this->request->getPost('plan_name') ?? [];
+        $enganches     = $this->request->getPost('plan_enganche') ?? [];
         $mensualidades = $this->request->getPost('plan_mensualidad') ?? [];
-        $months = $this->request->getPost('plan_months') ?? [];
+        $months        = $this->request->getPost('plan_months') ?? [];
 
         $plans = [];
-        foreach ($names as $i => $name) {
-            if (trim((string) $name) === '') {
+        foreach ($months as $i => $m) {
+            $m    = (int) $m;
+            $name = trim((string) ($names[$i] ?? ''));
+            if ($m < 1 || ($name === '' && trim((string) ($enganches[$i] ?? '')) === '')) {
                 continue;
             }
+            $enganche    = (float) ($enganches[$i] ?? 0);
+            $mensualidad = $rate !== null
+                ? FuneralQuote::rated((float) $product['base_price'], $enganche, $m, (float) $rate)['mensualidad']
+                : (float) ($mensualidades[$i] ?? 0);
+
             $plans[] = [
-                'name'        => $name,
-                'enganche'    => $enganches[$i] ?? 0,
-                'mensualidad' => $mensualidades[$i] ?? 0,
-                'months'      => $months[$i] ?? 12,
-                'sort_order'  => ($i + 1) * 10,
+                'id'          => $ids[$i] ?? 0,
+                'name'        => $name !== '' ? $name : $m . ' meses',
+                'enganche'    => $enganche,
+                'mensualidad' => $mensualidad,
+                'months'      => $m,
+                'sort_order'  => (count($plans) + 1) * 10,
             ];
         }
 
-        (new FuneralFinancingPlanModel())->replaceForProduct($productId, $plans);
+        (new FuneralFinancingPlanModel())->syncForProduct($productId, $plans);
     }
 }

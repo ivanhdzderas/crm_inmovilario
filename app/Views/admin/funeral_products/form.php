@@ -79,6 +79,21 @@
                     <small class="text-muted">Precio de contado = precio base − este %. Vacío = sin descuento.</small>
                 </div>
                 <div class="col-md-3 mb-3">
+                    <label class="form-label">Interés mensual (%)</label>
+                    <input type="number" step="0.01" min="0" max="100" name="monthly_rate_pct" id="monthly_rate_pct" class="form-control" value="<?= esc(old('monthly_rate_pct', $product['monthly_rate_pct'] ?? '')) ?>" placeholder="Ej. 1.25">
+                    <small class="text-muted">Como la lista oficial: con tasa (aunque sea 0) las mensualidades se calculan solas. Vacío = capturarlas a mano.</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Bonificación de intereses</label>
+                    <select name="interest_bonus_months" class="form-select">
+                        <option value="">No aplica</option>
+                        <?php foreach ([6, 12, 18, 24, 36] as $bm): ?>
+                            <option value="<?= $bm ?>" <?= (string) old('interest_bonus_months', $product['interest_bonus_months'] ?? '') === (string) $bm ? 'selected' : '' ?>>Plan a <?= $bm ?> meses</option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="text-muted">Si paga puntual todas las mensualidades de ese plazo, se le bonifican los intereses al final.</small>
+                </div>
+                <div class="col-md-3 mb-3">
                     <label class="form-label">Días sin penalización</label>
                     <input type="number" min="0" name="penalty_free_days" class="form-control" value="<?= esc(old('penalty_free_days', $product['penalty_free_days'] ?? 11)) ?>">
                     <small class="text-muted">Si el paquete se usa después de estos días desde la compra, no hay penalización.</small>
@@ -107,33 +122,41 @@
             <button type="button" class="btn btn-sm btn-outline-primary" id="addPlanBtn"><i class="fa fa-plus"></i> Agregar plan</button>
         </div>
         <div class="card-body">
-            <p class="text-muted small">Cada plan define su <strong>enganche</strong>, <strong>mensualidad</strong> y número de <strong>meses</strong>.</p>
+            <p class="text-muted small mb-2">
+                Cada plan define su <strong>enganche</strong> y número de <strong>meses</strong>.
+                Con <strong>interés mensual</strong> capturado arriba, el sistema calcula saldo, financiamiento y mensualidad como la lista oficial;
+                sin tasa, la mensualidad se escribe a mano.
+            </p>
             <div class="table-responsive">
                 <table class="table" id="plansTable">
                     <thead>
                         <tr>
                             <th>Nombre del plan</th>
+                            <th>Meses</th>
                             <th>Enganche ($)</th>
                             <th>Mensualidad ($)</th>
-                            <th>Meses</th>
+                            <th class="text-end rated-col">Saldo a financiar</th>
+                            <th class="text-end rated-col">Financiamiento</th>
+                            <th class="text-end rated-col">Precio total</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody id="plansBody">
                         <?php
-                        $planRows = old('plan_name') ? [] : ($plans ?: [['name' => '12 meses', 'enganche' => '', 'mensualidad' => '', 'months' => 12]]);
-                        if (empty($planRows) && empty($plans)) {
-                            $planRows = [['name' => '', 'enganche' => '', 'mensualidad' => '', 'months' => 12]];
-                        } elseif (! empty($plans)) {
-                            $planRows = $plans;
-                        }
+                        $planRows = $plans ?: [
+                            ['name' => '12 meses', 'months' => 12], ['name' => '18 meses', 'months' => 18],
+                            ['name' => '24 meses', 'months' => 24], ['name' => '36 meses', 'months' => 36],
+                        ];
                         foreach ($planRows as $plan):
                         ?>
                         <tr class="plan-row">
-                            <td><input type="text" name="plan_name[]" class="form-control" value="<?= esc($plan['name'] ?? '') ?>" placeholder="Ej. Plan 24 meses"></td>
+                            <td><input type="hidden" name="plan_id[]" value="<?= (int) ($plan['id'] ?? 0) ?>"><input type="text" name="plan_name[]" class="form-control" value="<?= esc($plan['name'] ?? '') ?>" placeholder="Ej. 24 meses"></td>
+                            <td style="width: 90px;"><input type="number" min="1" name="plan_months[]" class="form-control" value="<?= esc($plan['months'] ?? 12) ?>"></td>
                             <td><input type="number" step="0.01" min="0" name="plan_enganche[]" class="form-control" value="<?= esc($plan['enganche'] ?? '') ?>"></td>
                             <td><input type="number" step="0.01" min="0" name="plan_mensualidad[]" class="form-control" value="<?= esc($plan['mensualidad'] ?? '') ?>"></td>
-                            <td><input type="number" min="1" name="plan_months[]" class="form-control" value="<?= esc($plan['months'] ?? 12) ?>"></td>
+                            <td class="text-end align-middle rated-col" data-out="saldo">—</td>
+                            <td class="text-end align-middle rated-col" data-out="financing">—</td>
+                            <td class="text-end align-middle rated-col" data-out="total">—</td>
                             <td><button type="button" class="btn btn-sm btn-outline-danger remove-plan">×</button></td>
                         </tr>
                         <?php endforeach; ?>
@@ -150,18 +173,52 @@
 
 <template id="planRowTemplate">
     <tr class="plan-row">
-        <td><input type="text" name="plan_name[]" class="form-control" placeholder="Ej. Plan 36 meses"></td>
+        <td><input type="hidden" name="plan_id[]" value="0"><input type="text" name="plan_name[]" class="form-control" placeholder="Ej. 36 meses"></td>
+        <td style="width: 90px;"><input type="number" min="1" name="plan_months[]" class="form-control" value="12"></td>
         <td><input type="number" step="0.01" min="0" name="plan_enganche[]" class="form-control"></td>
         <td><input type="number" step="0.01" min="0" name="plan_mensualidad[]" class="form-control"></td>
-        <td><input type="number" min="1" name="plan_months[]" class="form-control" value="12"></td>
+        <td class="text-end align-middle rated-col" data-out="saldo">—</td>
+        <td class="text-end align-middle rated-col" data-out="financing">—</td>
+        <td class="text-end align-middle rated-col" data-out="total">—</td>
         <td><button type="button" class="btn btn-sm btn-outline-danger remove-plan">×</button></td>
     </tr>
 </template>
 
 <script>
+// Misma fórmula que FuneralQuote::rated() (el servidor vuelve a calcular al guardar).
+const rateInput  = document.getElementById('monthly_rate_pct');
+const priceInput = document.querySelector('[name="base_price"]');
+const fmt = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cents = n => Math.round(Math.round(n * 1e6) / 1e4) / 100;
+
+function recalcPlans() {
+    const hasRate = rateInput.value.trim() !== '';
+    const rate = parseFloat(rateInput.value) || 0;
+    const list = parseFloat(priceInput.value) || 0;
+    document.querySelectorAll('.rated-col').forEach(el => el.classList.toggle('d-none', !hasRate));
+    document.querySelectorAll('#plansBody .plan-row').forEach(tr => {
+        const monthly = tr.querySelector('[name="plan_mensualidad[]"]');
+        monthly.readOnly = hasRate;
+        monthly.classList.toggle('bg-light', hasRate);
+        if (!hasRate) return;
+        const months = Math.max(1, parseInt(tr.querySelector('[name="plan_months[]"]').value) || 1);
+        const saldo = Math.max(0, list - (parseFloat(tr.querySelector('[name="plan_enganche[]"]').value) || 0));
+        const financing = cents(saldo * rate / 100 * months);
+        monthly.value = cents((saldo + financing) / months).toFixed(2);
+        tr.querySelector('[data-out="saldo"]').textContent = fmt(saldo);
+        tr.querySelector('[data-out="financing"]').textContent = fmt(financing);
+        tr.querySelector('[data-out="total"]').textContent = fmt(list + financing);
+    });
+}
+rateInput.addEventListener('input', recalcPlans);
+priceInput.addEventListener('input', recalcPlans);
+document.getElementById('plansBody').addEventListener('input', recalcPlans);
+recalcPlans();
+
 document.getElementById('addPlanBtn')?.addEventListener('click', () => {
     const tpl = document.getElementById('planRowTemplate');
     document.getElementById('plansBody').appendChild(tpl.content.cloneNode(true));
+    recalcPlans();
 });
 document.getElementById('plansBody')?.addEventListener('click', e => {
     if (e.target.closest('.remove-plan')) {

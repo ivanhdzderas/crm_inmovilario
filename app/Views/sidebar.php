@@ -81,6 +81,13 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a href="<?= base_url('funerario-panel/lista-precios') ?>" class="nav-link">
+                        <i class="fa fa-list-ol nav-icon"></i>
+                        <span class="nav-text">Lista de precios</span>
+                        <div class="nav-indicator"></div>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="<?= base_url('funerario-panel/panteon') ?>" class="nav-link">
                         <i class="fa fa-th nav-icon"></i>
                         <span class="nav-text">Panteón en vivo</span>

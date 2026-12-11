@@ -16,23 +16,54 @@ class FuneralQuote
     }
 
     /**
-     * Resumen de un plan: total que se paga, interés contra el precio de lista y sobrecosto contra contado.
+     * Plan con tasa mensual, como la lista oficial: interés simple sobre el saldo.
+     *   saldo = lista − enganche; financiamiento = saldo × tasa × meses;
+     *   mensualidad = (saldo + financiamiento) / meses; precio total = lista + financiamiento.
      *
-     * @param array{enganche:mixed,mensualidad:mixed,months:mixed} $plan
+     * @return array{saldo:float,financing:float,financed:float,total:float,mensualidad:float}
+     */
+    public static function rated(float $listPrice, float $enganche, int $months, float $ratePct): array
+    {
+        $months    = max(1, $months);
+        $saldo     = round(max(0.0, $listPrice - $enganche), 2);
+        $financing = self::money($saldo * $ratePct / 100 * $months);
+        $financed  = round($saldo + $financing, 2);
+
+        return [
+            'saldo'       => $saldo,
+            'financing'   => $financing,
+            'financed'    => $financed,
+            'total'       => round($listPrice + $financing, 2),
+            'mensualidad' => self::money($financed / $months),
+        ];
+    }
+
+    /** Redondeo a centavos con medios hacia arriba (6,707.375 → 6,707.38), inmune al error de flotante. */
+    private static function money(float $n): float
+    {
+        return round(round($n, 6), 2);
+    }
+
+    /**
+     * Resumen de un plan: total que se paga, interés contra el precio de lista y sobrecosto contra contado.
+     * Si el plan trae 'financed' (planes con tasa), se usa en lugar de mensualidad × meses para cuadrar al centavo.
+     *
+     * @param array{enganche:mixed,mensualidad:mixed,months:mixed,financed?:mixed} $plan
      */
     public static function plan(array $plan, float $listPrice, float $cashPrice): array
     {
         $enganche    = round((float) $plan['enganche'], 2);
         $mensualidad = round((float) $plan['mensualidad'], 2);
         $months      = max(1, (int) $plan['months']);
-        $total       = round($enganche + $mensualidad * $months, 2);
+        $financed    = isset($plan['financed']) ? round((float) $plan['financed'], 2) : round($mensualidad * $months, 2);
+        $total       = round($enganche + $financed, 2);
         $interest    = round($total - $listPrice, 2);
 
         return [
             'enganche'      => $enganche,
             'mensualidad'   => $mensualidad,
             'months'        => $months,
-            'financed'      => round($mensualidad * $months, 2),
+            'financed'      => $financed,
             'total'         => $total,
             'interest'      => $interest,
             'interest_pct'  => $listPrice > 0 ? round($interest / $listPrice * 100, 1) : 0.0,
@@ -60,7 +91,7 @@ class FuneralQuote
     {
         $enganche = round((float) $plan['enganche'], 2);
         $months   = max(1, (int) $plan['months']);
-        $financed = round((float) $plan['mensualidad'] * $months, 2);
+        $financed = isset($plan['financed']) ? round((float) $plan['financed'], 2) : round((float) $plan['mensualidad'] * $months, 2);
         $perMonth = self::paymentsPerMonth($frequency);
         $count    = $months * $perMonth;
         $amount   = round($financed / $count, 2);

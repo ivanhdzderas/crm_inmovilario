@@ -396,6 +396,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
 
     // Funerario: cotización (imagen + calendario de cobranza) y panteón en vivo
     $routes->get('funerario-panel/cotizacion/(:num)', 'FuneralTools::cotizacion/$1');
+    $routes->get('funerario-panel/lista-precios', 'FuneralTools::listaPrecios');
     $routes->get('funerario-panel/panteon', 'FuneralTools::panteon');
     $routes->get('funerario-panel/panteon/datos/(:num)', 'FuneralTools::panteonData/$1');
     $routes->post('funerario-panel/espacio/(:num)', 'FuneralTools::espacioGuardar/$1');

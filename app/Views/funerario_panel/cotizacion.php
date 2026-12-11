@@ -17,6 +17,9 @@ $discount  = (float) ($product['cash_discount_pct'] ?? 0);
 $freeDays  = (int) ($product['penalty_free_days'] ?? 11);
 $penalty   = $product['early_use_penalty_pct'];
 $sel       = $plans[$planId] ?? null;
+$rate      = $product['monthly_rate_pct'] ?? null;
+$bonusM    = (int) ($product['interest_bonus_months'] ?? 0);
+$pctTxt    = static fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') . '%';
 $wa        = sitio('site_whatsapp');
 $fileBase  = 'cotizacion-' . url_title((string) $product['clave'] . ' ' . ($client ?: ''), '-', true);
 ?>
@@ -154,7 +157,7 @@ $fileBase  = 'cotizacion-' . url_title((string) $product['clave'] . ' ' . ($clie
         </div>
 
         <?php if ($plans): ?>
-            <p class="section-title">Planes a plazos</p>
+            <p class="section-title">Planes a plazos<?= $rate !== null ? ' · financiamiento ' . ((float) $rate > 0 ? $pctTxt($rate) . ' mensual' : 'sin intereses') : '' ?></p>
             <table class="plans">
                 <thead>
                     <tr><th>Plan</th><th>Enganche</th><th>Mensualidad</th><th>Plazo</th><th>Total a pagar</th><th>Interés</th></tr>
@@ -162,7 +165,7 @@ $fileBase  = 'cotizacion-' . url_title((string) $product['clave'] . ' ' . ($clie
                 <tbody>
                 <?php foreach ($plans as $p): ?>
                     <tr class="<?= $p['id'] === $planId && count($plans) > 1 ? 'sel' : '' ?>">
-                        <td><?= esc($p['name']) ?></td>
+                        <td><?= esc($p['name']) ?><?= $bonusM && $p['months'] === $bonusM && $p['interest'] > 0 ? '<span class="tag">Bonificable</span>' : '' ?></td>
                         <td><?= $money($p['enganche']) ?></td>
                         <td><?= $money($p['mensualidad']) ?></td>
                         <td><?= $p['months'] ?> meses</td>
@@ -187,6 +190,12 @@ $fileBase  = 'cotizacion-' . url_title((string) $product['clave'] . ' ' . ($clie
                     Si el paquete se utiliza <strong>después de <?= $freeDays ?> días</strong> de la compra, no hay penalización.
                     Antes de ese plazo aplica una penalización<?= $penalty !== null ? ' del <strong>' . rtrim(rtrim(number_format((float) $penalty, 2), '0'), '.') . '%</strong> sobre el precio del paquete' : '' ?>.
                 </li>
+                <?php if ($bonusM && $rate !== null && (float) $rate > 0): ?>
+                    <li>En el plan a <strong><?= $bonusM ?> meses</strong> se bonifican los intereses al final del plazo, siempre y cuando se cubran puntualmente todas las mensualidades.</li>
+                <?php endif; ?>
+                <?php if ($discount > 0): ?>
+                    <li>El <?= $pctTxt($discount) ?> de descuento aplica en pago de contado riguroso (una sola exhibición).</li>
+                <?php endif; ?>
                 <?php foreach ($rules as $r): ?>
                     <li><?= esc($r) ?></li>
                 <?php endforeach; ?>

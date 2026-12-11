@@ -37,8 +37,8 @@ class FuneralTools extends BaseController
         $cashPrice = FuneralQuote::cashPrice($listPrice, $product['cash_discount_pct'] !== null ? (float) $product['cash_discount_pct'] : null);
 
         $plans = [];
-        foreach ((new FuneralFinancingPlanModel())->getByProduct($productId, true) as $p) {
-            $plans[(int) $p['id']] = ['id' => (int) $p['id'], 'name' => $p['name']] + FuneralQuote::plan($p, $listPrice, $cashPrice);
+        foreach ($this->quotedPlans($product) as $p) {
+            $plans[$p['id']] = $p;
         }
 
         // Datos del cliente cuando se cotiza desde su ficha (?interes=ID)
@@ -91,6 +91,71 @@ class FuneralTools extends BaseController
             'rules'       => $rules,
             'interestId'  => $interest ? $interestId : 0,
             'advisor'     => (string) session()->get('full_name'),
+        ]);
+    }
+
+    /**
+     * Planes activos de un paquete ya cotizados. Con tasa mensual se recalculan con la fórmula
+     * de la lista oficial (cuadran al centavo); sin tasa se usa la mensualidad capturada.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function quotedPlans(array $product): array
+    {
+        $listPrice = (float) $product['base_price'];
+        $cashPrice = FuneralQuote::cashPrice($listPrice, $product['cash_discount_pct'] !== null ? (float) $product['cash_discount_pct'] : null);
+        $rate      = $product['monthly_rate_pct'] ?? null;
+        $out       = [];
+
+        foreach ((new FuneralFinancingPlanModel())->getByProduct((int) $product['id'], true) as $p) {
+            $extra = ['saldo' => null, 'financing' => null];
+            if ($rate !== null) {
+                $r = FuneralQuote::rated($listPrice, (float) $p['enganche'], (int) $p['months'], (float) $rate);
+                $p['mensualidad'] = $r['mensualidad'];
+                $p['financed']    = $r['financed'];
+                $extra            = ['saldo' => $r['saldo'], 'financing' => $r['financing']];
+            }
+            $out[] = ['id' => (int) $p['id'], 'name' => $p['name']] + FuneralQuote::plan($p, $listPrice, $cashPrice) + $extra;
+        }
+
+        return $out;
+    }
+
+    // ---------------------------------------------------------------- Lista de precios
+
+    /** Lista de precios con el formato de la hoja oficial, agrupada por tipo; descargable como imagen o PDF. */
+    public function listaPrecios(): string
+    {
+        helper(['sitio', 'url']);
+
+        $locations  = (new FuneralLocationModel())->orderBy('name', 'ASC')->findAll();
+        $locationId = (int) $this->request->getGet('lugar') ?: (int) ($locations[0]['id'] ?? 0);
+
+        $products = (new FuneralProductModel())
+            ->select('funeral_products.*, funeral_homes.name as home_name, funeral_product_types.name as type_name, funeral_product_types.sort_order as type_sort')
+            ->join('funeral_homes', 'funeral_homes.id = funeral_products.funeral_home_id')
+            ->join('funeral_product_types', 'funeral_product_types.id = funeral_products.product_type_id', 'left')
+            ->where('funeral_products.funeral_location_id', $locationId)
+            ->where('funeral_products.status', 'Disponible')
+            ->orderBy('type_sort', 'ASC')
+            ->orderBy('funeral_products.base_price', 'DESC')
+            ->findAll();
+
+        $groups = [];
+        foreach ($products as $p) {
+            $p['cash_price'] = FuneralQuote::cashPrice((float) $p['base_price'], $p['cash_discount_pct'] !== null ? (float) $p['cash_discount_pct'] : null);
+            $p['plans']      = $this->quotedPlans($p);
+            $groups[$p['type_name'] ?? 'Otros'][] = $p;
+        }
+
+        $location = array_values(array_filter($locations, static fn ($l) => (int) $l['id'] === $locationId))[0] ?? null;
+
+        return view('funerario_panel/lista_precios', [
+            'locations'  => $locations,
+            'locationId' => $locationId,
+            'location'   => $location,
+            'groups'     => $groups,
+            'title'      => trim((string) $this->request->getGet('titulo')),
         ]);
     }
 
