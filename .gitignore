@@ -14,3 +14,7 @@
 !/writable/cache/index.html
 /writable/logs/*
 !/writable/logs/index.html
+
+# Local bundles and test output
+/vendor.zip
+/build/

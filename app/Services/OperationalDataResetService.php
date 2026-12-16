@@ -94,7 +94,8 @@ class OperationalDataResetService
         $stats = [];
 
         foreach ($this->uploadDirectories as $relativeDir) {
-            $stats[$relativeDir] = $this->clearDirectory(FCPATH . $relativeDir);
+            // Private documents live in writable/; older ones may still be in public/
+            $stats[$relativeDir] = $this->clearDirectory(FCPATH . $relativeDir) + $this->clearDirectory(WRITEPATH . $relativeDir);
         }
 
         return $stats;

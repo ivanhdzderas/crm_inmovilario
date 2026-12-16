@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\DocumentosPrivados;
 use App\Models\DocumentTypeModel;
 use App\Models\RealEstateModel;
 use App\Models\DocumentsModel;
@@ -98,10 +99,7 @@ class DocumentsController extends BaseController
 
         // Si el archivo se sube correctamente, lo guardamos
         if ($file->isValid() && !$file->hasMoved()) {
-            $newName = $file->getRandomName();
-            $path = 'uploads/documents/' . $newName;
-
-            $file->move(ROOTPATH . 'public/uploads/documents', $newName);
+            $path = DocumentosPrivados::guardar($file, 'documents');
             
             $data = [
                 'real_estate_id'   => $realEstateId,
@@ -113,9 +111,7 @@ class DocumentsController extends BaseController
             if ($existingDocument) {
                 // Si ya existe, actualizamos el registro y eliminamos el archivo anterior
                 $documentsModel->update($existingDocument['id'], $data);
-                if (file_exists(ROOTPATH . 'public/' . $existingDocument['file_path'])) {
-                    unlink(ROOTPATH . 'public/' . $existingDocument['file_path']);
-                }
+                DocumentosPrivados::borrar($existingDocument['file_path']);
                 $message = 'Documento actualizado correctamente.';
             } else {
                 // Si no existe, creamos un nuevo registro
@@ -134,6 +130,17 @@ class DocumentsController extends BaseController
      * @param int $id El ID del documento a eliminar.
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
+    /** Opens a property document; only reachable behind the admin login. */
+    public function archivo(int $id)
+    {
+        $document = (new DocumentsModel())->find($id);
+        if (! $document) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        return DocumentosPrivados::entregar($document['file_path'], $this->response);
+    }
+
     public function delete(int $id)
     {
         $documentsModel = new DocumentsModel();
@@ -147,10 +154,7 @@ class DocumentsController extends BaseController
         $realEstateId = $document['real_estate_id'];
 
         // Eliminar el archivo del sistema de archivos
-        $filePath = ROOTPATH . 'public/' . $document['file_path'];
-        if (file_exists($filePath)) {
-            unlink($filePath);
-        }
+        DocumentosPrivados::borrar($document['file_path']);
 
         // Eliminar el registro de la base de datos
         $documentsModel->delete($id);

@@ -58,6 +58,7 @@ $routes->group('admin', ['namespace' => 'App\Controllers\Admin', 'filter' => 'au
     $routes->get('real_estates/documents/(:num)', 'DocumentsController::index/$1');
     $routes->post('real_estates/documents/upload', 'DocumentsController::upload');
     $routes->post('real_estates/documents/delete/(:num)', 'DocumentsController::delete/$1');
+    $routes->get('real_estates/documents/file/(:num)', 'DocumentsController::archivo/$1');
 
     // Rutas para usuarios
     $routes->get('users', '\\App\\Controllers\\Admin::users');
@@ -328,6 +329,7 @@ $routes->group('client-document-checklist', ['filter' => 'auth', 'namespace' => 
     // POST /client-document-checklist/upload-file
     // Subir archivo para un documento
     $routes->post('upload-file', 'ClientDocumentChecklistController::uploadFile');
+    $routes->get('file/(:num)', 'ClientDocumentChecklistController::archivo/$1');
     
     // GET /client-document-checklist/api-get-checklist/[:num]
     // API para obtener checklist (AJAX)

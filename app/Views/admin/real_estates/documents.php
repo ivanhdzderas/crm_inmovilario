@@ -70,7 +70,7 @@ Documentos para <?= esc($realEstate['name']) ?>
                 <ul class="list-group">
                     <?php foreach ($uploadedDocuments as $doc): ?>
                         <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <a href="<?= base_url($doc['file_path']) ?>" target="_blank" class="text-decoration-none">
+                            <a href="<?= site_url('admin/real_estates/documents/file/' . $doc['id']) ?>" target="_blank" class="text-decoration-none">
                                 <?= esc($doc['document_name']) ?>
                             </a>
                             <a href="#" class="btn btn-danger btn-sm" onclick="confirmDeleteDocument('<?= base_url('admin/real_estates/documents/delete/' . $doc['id']) ?>', '<?= esc($doc['name']) ?>');">

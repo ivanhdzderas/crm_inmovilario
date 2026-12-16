@@ -174,7 +174,7 @@ Checklist de Documentos - <?= esc($account['nombre_inmobiliaria']) ?>
                                                             </td>
                                                             <td>
                                                                 <?php if ($doc['file_path']): ?>
-                                                                    <a href="<?= base_url($doc['file_path']) ?>" target="_blank" 
+                                                                    <a href="<?= site_url('client-document-checklist/file/' . $doc['id']) ?>" target="_blank" 
                                                                        class="btn btn-sm btn-outline-primary">
                                                                         <i class="fas fa-file-download"></i> Ver
                                                                     </a>

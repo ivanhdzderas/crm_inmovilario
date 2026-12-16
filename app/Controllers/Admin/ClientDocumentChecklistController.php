@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\DocumentosPrivados;
 use App\Models\ClientDocumentChecklistModel;
 use App\Models\ClientAccountModel;
 use App\Models\ClientModel;
@@ -115,21 +116,10 @@ class ClientDocumentChecklistController extends BaseController
         }
 
         if ($file->isValid() && !$file->hasMoved()) {
-            $newName = $file->getRandomName();
-            $path = 'uploads/client_documents/' . $newName;
-
-            // Crear directorio si no existe
-            $uploadPath = ROOTPATH . 'public/uploads/client_documents/';
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0755, true);
-            }
-
-            $file->move($uploadPath, $newName);
+            $path = DocumentosPrivados::guardar($file, 'client_documents');
 
             // Eliminar archivo anterior si existe
-            if ($checklistItem['file_path'] && file_exists(ROOTPATH . 'public/' . $checklistItem['file_path'])) {
-                unlink(ROOTPATH . 'public/' . $checklistItem['file_path']);
-            }
+            DocumentosPrivados::borrar($checklistItem['file_path']);
 
             // Actualizar registro
             $updateData = [
@@ -149,6 +139,17 @@ class ClientDocumentChecklistController extends BaseController
     /**
      * API: Obtiene checklist de una cuenta (para AJAX)
      */
+    /** Opens a client's document (INE, comprobante...); only for logged-in users. */
+    public function archivo(int $id)
+    {
+        $item = $this->checklistModel->find($id);
+        if (! $item) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        return DocumentosPrivados::entregar($item['file_path'], $this->response);
+    }
+
     public function apiGetChecklist($accountId)
     {
         if (!$this->request->isAJAX()) {
